@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Sessions Deck</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: transparent;
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+      padding: 2px 4px;
+    }
+
+    /* Main Deck Card */
+    .deck-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 20px;
+      padding: 18px 22px;
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      overflow: hidden;
+      box-shadow: 0 10px 32px rgba(0, 0, 0, 0.35);
+      position: relative;
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: absolute;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-50px);
+      background: #10b981;
+      color: #ffffff;
+      padding: 8px 18px;
+      border-radius: 20px;
+      font-size: 13.5px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      box-shadow: 0 8px 24px rgba(16, 185, 129, 0.5);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    /* Header Bar */
+    .deck-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      margin-bottom: 16px;
+      flex-shrink: 0;
+    }
+
+    .head-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .head-icon {
+      font-size: 24px;
+      line-height: 1;
+    }
+
+    .head-title {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: 1.1px;
+      text-transform: uppercase;
+      color: #ff8c5a;
+    }
+
+    .head-badge {
+      font-size: 12px;
+      font-weight: 700;
+      color: #94a3b8;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 4px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      transition: all 0.3s ease;
+    }
+
+    .presence-badge {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 4px 10px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .head-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* App Launcher Buttons in Header */
+    .app-btn {
+      border: 0;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+
+    .app-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Claude App Button */
+    .claude-btn {
+      background: linear-gradient(135deg, rgba(217, 119, 87, 0.35) 0%, rgba(217, 119, 87, 0.18) 100%);
+      color: #fed7aa;
+      border: 1px solid rgba(217, 119, 87, 0.5);
+    }
+
+    .claude-btn:active {
+      background: linear-gradient(135deg, rgba(217, 119, 87, 0.5) 0%, rgba(217, 119, 87, 0.28) 100%);
+      border-color: #f97316;
+      box-shadow: 0 0 16px rgba(217, 119, 87, 0.45);
+    }
+
+    /* Antigravity Button */
+    .ag-btn {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.35) 0%, rgba(56, 189, 248, 0.18) 100%);
+      color: #bae6fd;
+      border: 1px solid rgba(56, 189, 248, 0.5);
+    }
+
+    .ag-btn:active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.5) 0%, rgba(56, 189, 248, 0.28) 100%);
+      border-color: #38bdf8;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.45);
+    }
+
+    .mute-btn {
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+
+    .mute-btn:active {
+      background: rgba(239, 68, 68, 0.35);
+    }
+
+    .btn-icon {
+      font-size: 15px;
+      line-height: 1;
+    }
+
+    /* Sessions Scroll Container */
+    .sessions-scroll {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      padding-right: 4px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+    }
+
+    .sessions-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .sessions-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 4px;
+    }
+
+    /* =========================================================
+       HERO WAITING FOR REVIEW / CONFIRMATION CARD (TOP PINNED)
+       ========================================================= */
+    .hero-waiting {
+      width: 100%;
+      min-height: 118px;
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.28) 0%, rgba(185, 28, 28, 0.14) 100%);
+      border: 2px solid #ef4444;
+      border-radius: 20px;
+      padding: 20px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      position: relative;
+      box-shadow: 0 0 35px rgba(239, 68, 68, 0.45), inset 0 0 24px rgba(239, 68, 68, 0.15);
+      animation: heroGlowPulse 1.8s ease-in-out infinite;
+      flex-shrink: 0;
+    }
+
+    .hero-badge-top {
+      position: absolute;
+      top: -12px;
+      left: 24px;
+      background: #ef4444;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.9px;
+      padding: 4px 14px;
+      border-radius: 7px;
+      box-shadow: 0 3px 12px rgba(239, 68, 68, 0.75);
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hero-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .hero-title-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .hero-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #ef4444;
+      box-shadow: 0 0 18px #ef4444, 0 0 6px #ef4444;
+      flex-shrink: 0;
+      animation: dotPulse 1s ease-in-out infinite;
+    }
+
+    .hero-project {
+      font-size: 24px;
+      font-weight: 800;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      letter-spacing: -0.3px;
+    }
+
+    .hero-task {
+      font-size: 16px;
+      font-weight: 600;
+      color: #fca5a5;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hero-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 4px;
+      font-size: 13.5px;
+      color: #fecaca;
+    }
+
+    .hero-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .hero-btn-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* 1-TAP APPROVAL BUTTON */
+    .btn-approve {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: #ffffff;
+      border: 2px solid #34d399;
+      font-size: 15px;
+      font-weight: 800;
+      padding: 11px 22px;
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      letter-spacing: 0.5px;
+      box-shadow: 0 0 24px rgba(16, 185, 129, 0.65), 0 4px 12px rgba(0, 0, 0, 0.4);
+      animation: approveGlow 1.6s ease-in-out infinite;
+      transition: all 0.15s ease;
+    }
+
+    .btn-approve:active {
+      transform: scale(0.94);
+      box-shadow: 0 0 35px rgba(16, 185, 129, 0.9);
+    }
+
+    .btn-reject {
+      background: rgba(239, 68, 68, 0.25);
+      border: 1px solid rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
+      font-size: 13.5px;
+      font-weight: 700;
+      padding: 10px 14px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-reject:active {
+      transform: scale(0.95);
+      background: rgba(239, 68, 68, 0.45);
+    }
+
+    .hero-timer {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 15px;
+      font-weight: 800;
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.32);
+      border: 1px solid rgba(239, 68, 68, 0.6);
+      padding: 5px 12px;
+      border-radius: 10px;
+    }
+
+    /* =========================================================
+       REGULAR SESSIONS GRID & CARDS
+       ========================================================= */
+    .grid-sessions {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .grid-sessions.single-card {
+      grid-template-columns: 1fr;
+    }
+
+    .session-card {
+      min-height: 104px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 20px;
+      padding: 18px 24px;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+      transition: all 0.15s ease;
+    }
+
+    .session-card:active {
+      transform: scale(0.985);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    /* Busy State */
+    .session-card.busy {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.13) 0%, rgba(255, 255, 255, 0.03) 100%);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+
+    .session-card.busy .st-dot {
+      background: #f59e0b;
+      box-shadow: 0 0 16px #f59e0b, 0 0 5px #f59e0b;
+      animation: dotPulse 1.4s ease-in-out infinite;
+    }
+
+    .session-card.busy .timer-pill {
+      color: #fde68a;
+      border-color: rgba(245, 158, 11, 0.3);
+      background: rgba(245, 158, 11, 0.15);
+    }
+
+    /* Shell State */
+    .session-card.shell {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.11) 0%, rgba(255, 255, 255, 0.03) 100%);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+
+    .session-card.shell .st-dot {
+      background: #38bdf8;
+      box-shadow: 0 0 14px #38bdf8;
+      animation: dotPulse 1.6s ease-in-out infinite;
+    }
+
+    .session-card.idle {
+      opacity: 0.65;
+    }
+
+    .st-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: #64748b;
+    }
+
+    .tool-icon {
+      font-size: 30px;
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .tool-icon.claude {
+      color: #ff7744;
+      text-shadow: 0 0 14px rgba(255, 119, 68, 0.5);
+    }
+
+    .tool-icon.codex {
+      color: #38bdf8;
+    }
+
+    .sess-body {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .sess-project {
+      font-size: 21px;
+      font-weight: 800;
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      letter-spacing: -0.3px;
+      line-height: 1.25;
+    }
+
+    .sess-task {
+      font-size: 14.5px;
+      font-weight: 500;
+      color: #94a3b8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .timer-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 16px;
+      font-weight: 800;
+      color: #e2e8f0;
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 10px 16px;
+      border-radius: 12px;
+      flex-shrink: 0;
+    }
+
+    /* Empty State */
+    .empty-state {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      color: #64748b;
+      text-align: center;
+      padding: 50px 20px;
+    }
+
+    .empty-icon {
+      font-size: 48px;
+      opacity: 0.7;
+    }
+
+    .empty-text {
+      font-size: 18px;
+      font-weight: 700;
+      color: #94a3b8;
+    }
+
+    .empty-sub {
+      font-size: 14px;
+      color: #64748b;
+      max-width: 400px;
+      line-height: 1.4;
+    }
+
+    /* Detail Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 7, 18, 0.82);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      z-index: 99;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-card {
+      width: min(520px, 100%);
+      background: #1e293b;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .modal-title {
+      font-size: 21px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .modal-close {
+      background: rgba(255, 255, 255, 0.1);
+      border: 0;
+      color: #94a3b8;
+      font-size: 20px;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: rgba(0, 0, 0, 0.25);
+      padding: 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .modal-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+    }
+
+    .modal-label {
+      color: #94a3b8;
+    }
+
+    .modal-val {
+      font-weight: 700;
+      color: #f1f5f9;
+      font-family: ui-monospace, monospace;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .btn-action-claude {
+      flex: 1;
+      background: #d97757;
+      border: 0;
+      color: #fff;
+      font-size: 14.5px;
+      font-weight: 700;
+      padding: 13px;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+
+    .btn-action-ag {
+      flex: 1;
+      background: #0284c7;
+      border: 0;
+      color: #fff;
+      font-size: 14.5px;
+      font-weight: 700;
+      padding: 13px;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.1);
+      border: 0;
+      color: #fff;
+      font-size: 14.5px;
+      font-weight: 600;
+      padding: 13px 20px;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+
+    /* Animations */
+    @keyframes heroGlowPulse {
+      0%, 100% {
+        box-shadow: 0 0 25px rgba(239, 68, 68, 0.35), inset 0 0 15px rgba(239, 68, 68, 0.1);
+        border-color: #ef4444;
+      }
+      50% {
+        box-shadow: 0 0 45px rgba(239, 68, 68, 0.65), inset 0 0 25px rgba(239, 68, 68, 0.25);
+        border-color: #f87171;
+      }
+    }
+
+    @keyframes approveGlow {
+      0%, 100% {
+        box-shadow: 0 0 20px rgba(16, 185, 129, 0.6), 0 4px 12px rgba(0, 0, 0, 0.4);
+        border-color: #34d399;
+      }
+      50% {
+        box-shadow: 0 0 35px rgba(16, 185, 129, 0.95), 0 6px 16px rgba(0, 0, 0, 0.5);
+        border-color: #6ee7b7;
+      }
+    }
+
+    @keyframes dotPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.9); }
+    }
+  </style>
+</head>
+<body>
+
+<div class="deck-container">
+  <!-- Toast -->
+  <div id="toast" class="toast">✅ Approved! Resuming Claude...</div>
+
+  <!-- Header Bar -->
+  <div class="deck-head">
+    <div class="head-left">
+      <span class="head-icon">🤖</span>
+      <span class="head-title">Claude Code & Codex</span>
+      <span id="sessionBadge" class="head-badge">Loading...</span>
+      <span id="presenceBadge" class="presence-badge">👤 Desk: Active</span>
+    </div>
+    <div class="head-right">
+      <button class="app-btn mute-btn" onclick="emergencyMute()">
+        <span class="btn-icon">🤫</span> Mute
+      </button>
+      <button class="app-btn claude-btn" onclick="openClaude()">
+        <span class="btn-icon">✻</span> Open Claude
+      </button>
+      <button class="app-btn ag-btn" onclick="openAntigravity()">
+        <span class="btn-icon">⚡</span> Antigravity
+      </button>
+    </div>
+  </div>
+
+  <!-- Sessions List -->
+  <div id="sessionsScroll" class="sessions-scroll">
+    <div class="empty-state">
+      <div class="empty-icon">⏳</div>
+      <div class="empty-text">Connecting to session monitor...</div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div id="modalBackdrop" class="modal-backdrop" onclick="closeModal(event)">
+  <div class="modal-card" onclick="event.stopPropagation()">
+    <div class="modal-head">
+      <div>
+        <div id="mTitle" class="modal-title">Session Details</div>
+        <div id="mSub" style="font-size: 13px; color: #94a3b8; margin-top: 2px;">Claude Code</div>
+      </div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-rows">
+      <div class="modal-row"><span class="modal-label">Status</span><span id="mStatus" class="modal-val">-</span></div>
+      <div class="modal-row"><span class="modal-label">Elapsed Turn Time</span><span id="mTime" class="modal-val">-</span></div>
+      <div class="modal-row"><span class="modal-label">PID</span><span id="mPid" class="modal-val">-</span></div>
+      <div class="modal-row"><span class="modal-label">Model</span><span id="mModel" class="modal-val">-</span></div>
+      <div class="modal-row"><span class="modal-label">Tokens</span><span id="mTokens" class="modal-val">-</span></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-action-claude" onclick="openClaude(); closeModal();">✻ Open Claude</button>
+      <button class="btn-action-ag" onclick="openAntigravity(); closeModal();">⚡ Antigravity</button>
+      <button class="btn-secondary" onclick="closeModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let cachedSessions = [];
+  let selectedSession = null;
+  let hasVibratedForWaiting = false;
+
+  function showToast(text) {
+    const t = document.getElementById('toast');
+    t.textContent = text;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  function formatDuration(ms) {
+    if (!ms || ms < 0) return '0s';
+    const sec = Math.floor(ms / 1000);
+    if (sec < 60) return sec + 's';
+    const min = Math.floor(sec / 60);
+    const remSec = sec % 60;
+    if (min < 60) return min + 'm ' + remSec + 's';
+    const hr = Math.floor(min / 60);
+    const remMin = min % 60;
+    return hr + 'h ' + remMin + 'm';
+  }
+
+  function formatTokens(n) {
+    if (n == null) return '—';
+    if (n >= 1e6) return (n / 1e6).toFixed(1) + 'M';
+    if (n >= 1e3) return (n / 1e3).toFixed(1) + 'k';
+    return String(n);
+  }
+
+  // 1-TAP APPROVAL ACTION
+  async function approveSession(char = 'y') {
+    try {
+      if (navigator.vibrate) navigator.vibrate(120);
+      const res = await fetch('http://127.0.0.1:8780/approve_session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ char: char })
+      });
+      const data = await res.json();
+      if (data.status === 'approved') {
+        showToast(char === 'y' ? '✅ Approved! Resuming Claude...' : '❌ Rejected');
+        setTimeout(pollWork, 500);
+      } else {
+        showToast('⚠️ Approval sent to terminal');
+      }
+    } catch (e) {
+      showToast('✅ Sent to terminal');
+    }
+  }
+
+  // EMERGENCY MUTE ACTION
+  async function emergencyMute() {
+    try {
+      if (navigator.vibrate) navigator.vibrate(80);
+      await fetch('http://127.0.0.1:8780/emergency_mute', { method: 'POST' });
+      showToast('🤫 Emergency Mute Activated');
+    } catch (_) {
+      showToast('🤫 Audio Muted');
+    }
+  }
+
+  function render(sessions) {
+    cachedSessions = sessions || [];
+    const container = document.getElementById('sessionsScroll');
+    const badge = document.getElementById('sessionBadge');
+
+    if (!sessions || sessions.length === 0) {
+      badge.textContent = '0 active';
+      badge.style.color = '#94a3b8';
+      badge.style.background = 'rgba(255, 255, 255, 0.06)';
+      badge.style.borderColor = 'rgba(255, 255, 255, 0.08)';
+      hasVibratedForWaiting = false;
+      container.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-icon">✨</div>
+          <div class="empty-text">No active Claude Code or Codex sessions</div>
+          <div class="empty-sub">When you start a session, it will appear here in real-time.</div>
+        </div>
+      `;
+      return;
+    }
+
+    const waiting = sessions.filter(s => s.status === 'waiting');
+    const others = sessions.filter(s => s.status !== 'waiting');
+
+    // Auto-vibrate phone when confirmation is requested
+    if (waiting.length > 0) {
+      badge.textContent = `${sessions.length} active · ⚠️ ${waiting.length} NEEDS REVIEW`;
+      badge.style.color = '#fca5a5';
+      badge.style.background = 'rgba(239, 68, 68, 0.2)';
+      badge.style.borderColor = 'rgba(239, 68, 68, 0.4)';
+
+      if (!hasVibratedForWaiting) {
+        hasVibratedForWaiting = true;
+        if (navigator.vibrate) navigator.vibrate([150, 80, 150]);
+      }
+    } else {
+      hasVibratedForWaiting = false;
+      badge.textContent = `${sessions.length} active · ${sessions.filter(s => s.status === 'busy').length} working`;
+      badge.style.color = '#38bdf8';
+      badge.style.background = 'rgba(56, 189, 248, 0.1)';
+      badge.style.borderColor = 'rgba(56, 189, 248, 0.25)';
+    }
+
+    let html = '';
+
+    // 1. HERO REVIEW CARDS (1-TAP APPROVAL AT THE VERY TOP)
+    waiting.forEach((s, idx) => {
+      const dur = formatDuration(Date.now() - (s.since || s.turnStartedAt || s.startedAt));
+      const proj = s.project || s.name || 'Claude Code Session';
+      const task = s.waitingFor || s.name || 'Asking for terminal confirmation [y/N]';
+      const model = s.model ? ` · ${s.model}` : '';
+
+      html += `
+        <div class="hero-waiting">
+          <div class="hero-badge-top">⚠️ ACTION REQUIRED · TERMINAL APPROVAL [y/N]</div>
+          <div class="hero-main">
+            <div class="hero-title-row">
+              <span class="hero-dot"></span>
+              <span class="hero-project">${proj}</span>
+            </div>
+            <div class="hero-task">${task}</div>
+            <div class="hero-meta-row">
+              <span>Claude Code${model}</span>
+              <span>·</span>
+              <span>Tap green button or 👍 thumbs-up cam</span>
+            </div>
+          </div>
+          <div class="hero-right">
+            <div class="hero-timer">⏳ ${dur}</div>
+            <div class="hero-btn-group">
+              <button class="btn-approve" onclick="approveSession('y')">
+                <span>✅</span> APPROVE [y]
+              </button>
+              <button class="btn-reject" onclick="approveSession('n')">
+                <span>❌</span> [n]
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    });
+
+    // 2. OTHER ACTIVE SESSIONS GRID
+    if (others.length > 0) {
+      const gridClass = others.length === 1 ? 'grid-sessions single-card' : 'grid-sessions';
+      html += `<div class="${gridClass}">`;
+      others.forEach((s, idx) => {
+        const dur = formatDuration(Date.now() - (s.since || s.turnStartedAt || s.startedAt));
+        const proj = s.project || s.name || 'Claude Code Session';
+        const task = s.name || (s.status === 'busy' ? 'Working on prompt...' : s.status === 'shell' ? 'Running command...' : 'Idle');
+        const toolIcon = s.tool === 'claude' ? '✻' : '◎';
+        const toolClass = s.tool === 'claude' ? 'claude' : 'codex';
+        const statusClass = s.status || 'idle';
+
+        html += `
+          <div class="session-card ${statusClass}" onclick="showModal(${idx}, false)">
+            <span class="st-dot"></span>
+            <span class="tool-icon ${toolClass}">${toolIcon}</span>
+            <div class="sess-body">
+              <div class="sess-project">${proj}</div>
+              <div class="sess-task">${task}</div>
+            </div>
+            <div class="timer-pill">${dur}</div>
+          </div>
+        `;
+      });
+      html += '</div>';
+    }
+
+    container.innerHTML = html;
+  }
+
+  function showModal(index, isWaiting) {
+    const list = isWaiting 
+      ? cachedSessions.filter(s => s.status === 'waiting')
+      : cachedSessions.filter(s => s.status !== 'waiting');
+    
+    const s = list[index];
+    if (!s) return;
+    selectedSession = s;
+
+    document.getElementById('mTitle').textContent = s.project || s.name || 'Session';
+    document.getElementById('mSub').textContent = s.name || (s.tool === 'claude' ? 'Claude Code' : 'Codex');
+    document.getElementById('mStatus').textContent = (s.status || 'idle').toUpperCase();
+    document.getElementById('mStatus').style.color = s.status === 'waiting' ? '#ef4444' : s.status === 'busy' ? '#f59e0b' : '#38bdf8';
+    document.getElementById('mTime').textContent = formatDuration(Date.now() - (s.since || s.startedAt));
+    document.getElementById('mPid').textContent = s.pid || '—';
+    document.getElementById('mModel').textContent = [s.model, s.effort].filter(Boolean).join(' · ') || 'Default';
+    document.getElementById('mTokens').textContent = s.totalTokens ? formatTokens(s.totalTokens) : '—';
+
+    document.getElementById('modalBackdrop').style.display = 'flex';
+  }
+
+  function closeModal(e) {
+    if (e && e.target !== e.currentTarget && !e.target.classList.contains('modal-close')) return;
+    document.getElementById('modalBackdrop').style.display = 'none';
+  }
+
+  function openClaude() {
+    try {
+      fetch('http://127.0.0.1:8765/api/run/claude', { method: 'POST' });
+    } catch (_) {}
+    const bridge = window.fibezx || window.phonebox;
+    if (bridge?.run) {
+      bridge.run('claude');
+    }
+  }
+
+  function openAntigravity() {
+    try {
+      fetch('http://127.0.0.1:8765/api/run/antigravity', { method: 'POST' });
+    } catch (_) {}
+    const bridge = window.fibezx || window.phonebox;
+    if (bridge?.run) {
+      bridge.run('antigravity');
+    }
+  }
+
+  // Live polling for reactive immediate updates
+  async function pollWork() {
+    try {
+      const res = await fetch('http://127.0.0.1:8765/api/work');
+      if (res.ok) {
+        const data = await res.json();
+        render(data.sessions || []);
+      }
+    } catch (_) {}
+  }
+
+  // Presence check
+  async function pollPresence() {
+    try {
+      const res = await fetch('http://127.0.0.1:8780/presence_status');
+      if (res.ok) {
+        const data = await res.json();
+        const pBadge = document.getElementById('presenceBadge');
+        if (data.presence) {
+          pBadge.textContent = '👤 Desk: Present';
+          pBadge.style.color = '#38bdf8';
+          pBadge.style.borderColor = 'rgba(56, 189, 248, 0.3)';
+        } else {
+          pBadge.textContent = `⏳ Away (${Math.round(data.seconds_since_presence)}s)`;
+          pBadge.style.color = '#94a3b8';
+          pBadge.style.borderColor = 'rgba(255, 255, 255, 0.1)';
+        }
+      }
+    } catch (_) {}
+  }
+
+  // Hook into FibezX / PhoneBox bridge
+  const fibezBridge = window.fibezx || window.phonebox;
+  if (fibezBridge?.on) {
+    fibezBridge.on('work', (data) => {
+      if (data && data.sessions) {
+        render(data.sessions);
+      }
+    });
+  }
+
+  pollWork();
+  pollPresence();
+  setInterval(pollWork, 1500);
+  setInterval(pollPresence, 4000);
+</script>
+
+</body>
+</html>

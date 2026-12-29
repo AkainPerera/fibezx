@@ -1,0 +1,9 @@
+mediapipe
+opencv-python
+numpy
+requests
+psutil
+pyperclip
+pywin32
+pillow
+google-genai
